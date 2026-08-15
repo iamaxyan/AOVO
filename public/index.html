@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Aovo — Talk to Strangers</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <!-- 18+ gate -->
+  <div id="gate" class="gate" hidden>
+    <div class="gate-card">
+      <h1>Aovo</h1>
+      <p class="tagline">Meet random people on video, one at a time.</p>
+      <p class="warn">
+        You must be <strong>18 or older</strong> to use Aovo. You may encounter
+        strangers. Do not share personal information. Be respectful — abusive
+        users can be reported and removed.
+      </p>
+      <div class="gate-actions">
+        <button id="agreeBtn" class="btn btn-primary">I am 18+ — Enter</button>
+        <button id="leaveBtn" class="btn btn-ghost">Leave</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- App -->
+  <div id="app" class="app">
+    <header class="topbar">
+      <div class="brand">Aovo</div>
+      <div id="status" class="status">Ready. Click Start to meet someone.</div>
+    </header>
+
+    <main class="stage">
+      <video id="remoteVideo" class="remote" autoplay playsinline></video>
+      <div id="remotePlaceholder" class="placeholder">
+        <div class="pulse"></div>
+        <span id="placeholderText">Click <strong>Start</strong> to begin</span>
+      </div>
+      <video id="localVideo" class="local" autoplay playsinline muted></video>
+    </main>
+
+    <footer class="controls">
+      <button id="startBtn" class="btn btn-primary">Start</button>
+      <button id="nextBtn" class="btn btn-primary" hidden>Next ⏭</button>
+      <button id="stopBtn" class="btn btn-danger" hidden>Stop</button>
+      <button id="reportBtn" class="btn btn-ghost" hidden>Report</button>
+    </footer>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
