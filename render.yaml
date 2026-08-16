@@ -1,6 +1,6 @@
 services:
   - type: web
-    name: aovo
+    name: vibematch
     runtime: node
     plan: free
     buildCommand: npm install

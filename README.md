@@ -1,8 +1,7 @@
-# Aovo — Random Video Chat (MVP)
+# VibeMatch — Modern 1-on-1 Video Chat
 
-Pairs two random strangers for a live 1-on-1 **audio + video** call, with a
-**Next** button to jump to a new person. Omegle-style, built as a single
-Node.js app you can run locally and deploy in minutes.
+Pairs two random people for a live 1-on-1 **audio + video** call, with instant
+real-time text chat, hotkeys, modern light UI, and a **Next** button to meet someone new.
 
 ## How it works
 

@@ -3,50 +3,405 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>Aovo — Talk to Strangers</title>
+  <title>VibeMatch — Modern 1-on-1 Video Chat</title>
+  <!-- Google Fonts: Plus Jakarta Sans -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css" />
 </head>
-<body>
-  <!-- 18+ gate -->
-  <div id="gate" class="gate" hidden>
-    <div class="gate-card">
-      <h1>Aovo</h1>
-      <p class="tagline">Meet random people on video, one at a time.</p>
-      <p class="warn">
-        You must be <strong>18 or older</strong> to use Aovo. You may encounter
-        strangers. Do not share personal information. Be respectful — abusive
-        users can be reported and removed.
-      </p>
-      <div class="gate-actions">
-        <button id="agreeBtn" class="btn btn-primary">I am 18+ — Enter</button>
-        <button id="leaveBtn" class="btn btn-ghost">Leave</button>
+<body class="light-theme">
+  <!-- 18+ Verification Gate -->
+  <div id="gate" class="gate-overlay" hidden>
+    <div class="gate-backdrop"></div>
+    <div class="gate-modal">
+      <div class="gate-badge">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+          <path d="M9 12l2 2 4-4"/>
+        </svg>
+        <span>Age & Community Safety Gate</span>
+      </div>
+
+      <div class="gate-header">
+        <div class="brand-logo">
+          <span class="brand-symbol">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <path d="m16 13 5.223 3.482a.5.5 0 0 0 .777-.416V7.87a.5.5 0 0 0-.752-.432L16 10.5"/>
+              <rect x="2" y="6" width="14" height="12" rx="3"/>
+            </svg>
+          </span>
+          <span class="brand-name">VibeMatch</span>
+        </div>
+        <p class="gate-subtitle">Instant high-definition 1-on-1 video conversations with people worldwide.</p>
+      </div>
+
+      <div class="gate-rules">
+        <div class="rule-item">
+          <div class="rule-icon ok">✓</div>
+          <div>
+            <strong>18+ Age Requirement</strong>
+            <p>You must be at least 18 years old to access this service.</p>
+          </div>
+        </div>
+        <div class="rule-item">
+          <div class="rule-icon ok">✓</div>
+          <div>
+            <strong>Zero Tolerance Policy</strong>
+            <p>No harassment, nudity, illegal activity, or hateful behavior. Violators are banned instantly.</p>
+          </div>
+        </div>
+        <div class="rule-item">
+          <div class="rule-icon ok">✓</div>
+          <div>
+            <strong>Privacy & Protection</strong>
+            <p>Video streams are end-to-end direct peer-to-peer (P2P). Never share sensitive credentials.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="gate-footer">
+        <button id="agreeBtn" class="btn btn-primary btn-lg btn-full">
+          <span>I am 18 or older — Continue</span>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+        </button>
+        <button id="leaveBtn" class="btn btn-ghost btn-full">Decline and Exit</button>
       </div>
     </div>
   </div>
 
-  <!-- App -->
-  <div id="app" class="app">
-    <header class="topbar">
-      <div class="brand">Aovo</div>
-      <div id="status" class="status">Ready. Click Start to meet someone.</div>
+  <!-- Main Application -->
+  <div id="app" class="app-layout">
+    <!-- Navigation Topbar -->
+    <header class="app-topbar">
+      <div class="topbar-left">
+        <div class="app-brand">
+          <div class="brand-icon">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <path d="m16 13 5.223 3.482a.5.5 0 0 0 .777-.416V7.87a.5.5 0 0 0-.752-.432L16 10.5"/>
+              <rect x="2" y="6" width="14" height="12" rx="3"/>
+            </svg>
+          </div>
+          <span class="brand-text">VibeMatch</span>
+        </div>
+
+        <div id="statusPill" class="status-pill status-idle">
+          <span class="status-dot"></span>
+          <span id="status" class="status-label">Ready to connect</span>
+          <span id="callTimer" class="call-timer" hidden>00:00</span>
+        </div>
+      </div>
+
+      <div class="topbar-right">
+        <button id="layoutToggleBtn" class="btn-icon-subtle" title="Toggle Layout (Split / PiP)" aria-label="Toggle Layout">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="3" width="18" height="18" rx="2"/>
+            <path d="M9 3v18"/>
+          </svg>
+        </button>
+        <button id="shortcutsBtn" class="btn-icon-subtle" title="Keyboard Shortcuts" aria-label="Keyboard Shortcuts">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="2" y="4" width="20" height="16" rx="2"/>
+            <path d="M6 8h.001M10 8h.001M14 8h.001M18 8h.001M8 12h.001M12 12h.001M16 12h.001M7 16h10"/>
+          </svg>
+        </button>
+        <button id="chatToggleBtn" class="btn-icon-subtle" title="Toggle Text Chat" aria-label="Toggle Text Chat">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+          </svg>
+          <span id="chatUnreadDot" class="unread-dot" hidden></span>
+        </button>
+      </div>
     </header>
 
-    <main class="stage">
-      <video id="remoteVideo" class="remote" autoplay playsinline></video>
-      <div id="remotePlaceholder" class="placeholder">
-        <div class="pulse"></div>
-        <span id="placeholderText">Click <strong>Start</strong> to begin</span>
-      </div>
-      <video id="localVideo" class="local" autoplay playsinline muted></video>
-    </main>
+    <!-- Center Workspace (Video Stage + Chat Drawer) -->
+    <div class="app-workspace">
+      <!-- Video Stage Container -->
+      <main id="videoContainer" class="video-stage layout-pip">
+        <!-- Remote Stranger Card -->
+        <div class="video-card remote-card" id="remoteCard">
+          <video id="remoteVideo" class="video-element remote-video" autoplay playsinline></video>
+          
+          <!-- Remote Placeholder Overlay -->
+          <div id="remotePlaceholder" class="video-placeholder">
+            <div class="placeholder-radar">
+              <div class="radar-circle circle-1"></div>
+              <div class="radar-circle circle-2"></div>
+              <div class="radar-circle circle-3"></div>
+              <div class="radar-core">
+                <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="12" cy="12" r="10"/>
+                  <path d="m4.93 4.93 4.24 4.24M14.83 9.17l4.24-4.24M14.83 14.83l4.24 4.24M9.17 14.83l-4.24 4.24"/>
+                </svg>
+              </div>
+            </div>
+            <div class="placeholder-content">
+              <h3 id="placeholderHeading">Start Matching</h3>
+              <p id="placeholderText">Click <strong>Start</strong> below to pair with a random stranger</p>
+            </div>
+          </div>
 
-    <footer class="controls">
-      <button id="startBtn" class="btn btn-primary">Start</button>
-      <button id="nextBtn" class="btn btn-primary" hidden>Next ⏭</button>
-      <button id="stopBtn" class="btn btn-danger" hidden>Stop</button>
-      <button id="reportBtn" class="btn btn-ghost" hidden>Report</button>
+          <!-- Video Labels & Overlays -->
+          <div class="video-tag remote-tag">
+            <span class="user-badge-icon">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="7" r="4"/><path d="M6 21v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2"/></svg>
+            </span>
+            <span id="remoteTagText">Stranger</span>
+          </div>
+        </div>
+
+        <!-- Local Self Card -->
+        <div class="video-card local-card" id="localCard">
+          <video id="localVideo" class="video-element local-video" autoplay playsinline muted></video>
+          
+          <div id="localPlaceholder" class="video-placeholder-local" hidden>
+            <div class="avatar-fallback">
+              <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="7" r="4"/><path d="M6 21v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2"/></svg>
+            </div>
+            <span>Camera Off</span>
+          </div>
+
+          <div class="video-tag local-tag">
+            <span class="user-badge-icon">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+            </span>
+            <span>You</span>
+          </div>
+
+          <!-- Local In-card Quick Actions -->
+          <div class="local-card-actions">
+            <button id="mirrorToggleBtn" class="mini-tool-btn" title="Mirror Camera View">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m8 3 4 8 5-5 5 15H2L8 3z"/></svg>
+            </button>
+          </div>
+        </div>
+      </main>
+
+      <!-- Text Chat Sidebar Drawer -->
+      <aside id="chatDrawer" class="chat-drawer" hidden>
+        <div class="chat-header">
+          <div class="chat-title">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+            <span>Live Chat</span>
+          </div>
+          <button id="closeChatBtn" class="btn-icon-subtle" title="Close Chat">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+        </div>
+
+        <div id="chatMessages" class="chat-messages">
+          <div class="chat-info-msg">
+            <p>🔒 End-to-end encrypted direct peer chat. Messages are cleared when you disconnect.</p>
+          </div>
+        </div>
+
+        <form id="chatForm" class="chat-input-area">
+          <input type="text" id="chatInput" placeholder="Type a message…" maxlength="400" autocomplete="off" disabled />
+          <button type="submit" id="chatSendBtn" class="chat-send-btn" disabled title="Send message">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="22" y1="2" x2="11" y2="13"/>
+              <polygon points="22 2 15 22 11 13 2 9 22 2"/>
+            </svg>
+          </button>
+        </form>
+      </aside>
+    </div>
+
+    <!-- Floating Island Control Bar -->
+    <footer class="app-controlbar">
+      <div class="control-island">
+        <!-- Matchmaking Flow Buttons -->
+        <button id="startBtn" class="btn btn-primary btn-match">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="m16 13 5.223 3.482a.5.5 0 0 0 .777-.416V7.87a.5.5 0 0 0-.752-.432L16 10.5"/>
+            <rect x="2" y="6" width="14" height="12" rx="3"/>
+          </svg>
+          <span>Video Call</span>
+        </button>
+
+        <button id="voiceOnlyBtn" class="btn btn-voice btn-match">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/>
+          </svg>
+          <span>Voice Only</span>
+        </button>
+
+        <button id="nextBtn" class="btn btn-primary btn-match" hidden>
+          <span>Next Stranger</span>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="5 4 15 12 5 20 5 4"/>
+            <line x1="19" y1="5" x2="19" y2="19"/>
+          </svg>
+          <kbd class="btn-kbd">Space</kbd>
+        </button>
+
+        <button id="stopBtn" class="btn btn-danger" hidden title="Stop and Return to Idle">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="6" y="6" width="12" height="12" rx="2"/>
+          </svg>
+          <span>Stop</span>
+          <kbd class="btn-kbd">Esc</kbd>
+        </button>
+
+        <div class="control-divider"></div>
+
+        <!-- In-Call Media Toggles -->
+        <button id="micToggleBtn" class="btn-media-circle" title="Mute Microphone (M)" aria-label="Mute Microphone">
+          <svg class="icon-on" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/>
+            <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
+            <line x1="12" y1="19" x2="12" y2="22"/>
+          </svg>
+          <svg class="icon-off" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" hidden>
+            <line x1="2" y1="2" x2="22" y2="22"/>
+            <path d="M18.89 13.23A7.12 7.12 0 0 0 19 12v-2"/>
+            <path d="M5 10v2a7 7 0 0 0 12 5"/>
+            <path d="M15 9.34V5a3 3 0 0 0-5.68-1.33"/>
+            <path d="M9 9v3a3 3 0 0 0 5.12 2.12"/>
+            <line x1="12" y1="19" x2="12" y2="22"/>
+          </svg>
+        </button>
+
+        <button id="camToggleBtn" class="btn-media-circle" title="Turn Off Video (V)" aria-label="Turn Off Video">
+          <svg class="icon-on" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="m16 13 5.223 3.482a.5.5 0 0 0 .777-.416V7.87a.5.5 0 0 0-.752-.432L16 10.5"/>
+            <rect x="2" y="6" width="14" height="12" rx="3"/>
+          </svg>
+          <svg class="icon-off" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" hidden>
+            <line x1="2" y1="2" x2="22" y2="22"/>
+            <path d="M10.41 10.41a2 2 0 1 1-2.83-2.83"/>
+            <path d="M16 16v-5.5l5.223 3.482a.5.5 0 0 0 .777-.416V7.87a.5.5 0 0 0-.752-.432L16 10.5"/>
+            <path d="M2 6a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6z"/>
+          </svg>
+        </button>
+
+        <button id="flipCamBtn" class="btn-media-circle" title="Flip Camera (F)" aria-label="Flip Camera">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M11 19H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h5"/>
+            <path d="M13 5h7a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-5"/>
+            <polyline points="16 3 19 6 16 9"/>
+            <polyline points="8 21 5 18 8 15"/>
+          </svg>
+        </button>
+
+        <button id="fullscreenBtn" class="btn-media-circle" title="Toggle Fullscreen" aria-label="Fullscreen">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/>
+          </svg>
+        </button>
+
+        <button id="reportBtn" class="btn btn-secondary-danger" hidden title="Report Inappropriate Behavior">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/>
+            <line x1="4" y1="22" x2="4" y2="15"/>
+          </svg>
+          <span>Report</span>
+        </button>
+      </div>
     </footer>
   </div>
+
+  <!-- Report Modal -->
+  <div id="reportModal" class="modal-overlay" hidden>
+    <div class="modal-backdrop"></div>
+    <div class="modal-card">
+      <div class="modal-header">
+        <div class="modal-title-wrap">
+          <div class="icon-badge-danger">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+          </div>
+          <div>
+            <h3>Report Stranger</h3>
+            <p>Help keep VibeMatch safe. Select a reason for this report:</p>
+          </div>
+        </div>
+        <button id="closeReportBtn" class="btn-icon-subtle">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+
+      <div class="report-options">
+        <label class="report-option">
+          <input type="radio" name="reportReason" value="inappropriate" checked>
+          <span>Nudity or Inappropriate Content</span>
+        </label>
+        <label class="report-option">
+          <input type="radio" name="reportReason" value="harassment">
+          <span>Harassment, Hate Speech or Bullying</span>
+        </label>
+        <label class="report-option">
+          <input type="radio" name="reportReason" value="underage">
+          <span>Appears to be under 18 years of age</span>
+        </label>
+        <label class="report-option">
+          <input type="radio" name="reportReason" value="spam">
+          <span>Spam, Bot or Advertising</span>
+        </label>
+      </div>
+
+      <div class="modal-footer">
+        <button id="cancelReportBtn" class="btn btn-ghost">Cancel</button>
+        <button id="confirmReportBtn" class="btn btn-danger">
+          <span>Submit Report & Skip</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Keyboard Shortcuts Modal -->
+  <div id="shortcutsModal" class="modal-overlay" hidden>
+    <div class="modal-backdrop"></div>
+    <div class="modal-card">
+      <div class="modal-header">
+        <div class="modal-title-wrap">
+          <div class="icon-badge-primary">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M6 8h.001M10 8h.001M14 8h.001M18 8h.001M8 12h.001M12 12h.001M16 12h.001M7 16h10"/></svg>
+          </div>
+          <div>
+            <h3>Keyboard Shortcuts</h3>
+            <p>Control your video session with quick hotkeys</p>
+          </div>
+        </div>
+        <button id="closeShortcutsBtn" class="btn-icon-subtle">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+
+      <div class="shortcut-list">
+        <div class="shortcut-row">
+          <span>Next Stranger / Skip</span>
+          <kbd>Space</kbd>
+        </div>
+        <div class="shortcut-row">
+          <span>Stop Session</span>
+          <kbd>Esc</kbd>
+        </div>
+        <div class="shortcut-row">
+          <span>Mute / Unmute Mic</span>
+          <kbd>M</kbd>
+        </div>
+        <div class="shortcut-row">
+          <span>Camera On / Off</span>
+          <kbd>V</kbd>
+        </div>
+        <div class="shortcut-row">
+          <span>Toggle Text Chat</span>
+          <kbd>C</kbd>
+        </div>
+        <div class="shortcut-row">
+          <span>Flip Camera (Front / Back)</span>
+          <kbd>F</kbd>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button id="gotItShortcutsBtn" class="btn btn-primary btn-full">Got it</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification Container -->
+  <div id="toastContainer" class="toast-container"></div>
 
   <script src="app.js"></script>
 </body>

@@ -1,5 +1,5 @@
 /**
- * Aovo — random video chat MVP.
+ * VibeMatch — random video chat.
  *
  * One Node process does three jobs:
  *   1. Serves the static web client in /public.
@@ -199,5 +199,5 @@ const heartbeatInterval = setInterval(() => {
 wss.on('close', () => clearInterval(heartbeatInterval));
 
 server.listen(PORT, () => {
-  console.log(`Aovo listening on http://localhost:${PORT}`);
+  console.log(`VibeMatch listening on http://localhost:${PORT}`);
 });

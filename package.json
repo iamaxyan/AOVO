@@ -1,7 +1,7 @@
 {
-  "name": "aovo",
+  "name": "vibematch",
   "version": "1.0.0",
-  "description": "Aovo — random 1-on-1 video chat with strangers (Omegle-style MVP).",
+  "description": "VibeMatch — modern 1-on-1 random video chat with live text chat and light UI.",
   "main": "server.js",
   "scripts": {
     "start": "node server.js"
