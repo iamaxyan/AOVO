@@ -9,13 +9,27 @@
  */
 
 // --- WebRTC config -----------------------------------------------------------
-// STUN handles ~80% of connections. For the rest (strict/CGNAT/university
-// networks) add a TURN relay here — see README.md.
+// STUN handles ~80% of connections. TURN relay covers the rest (strict/CGNAT/
+// university networks). Free relay below; self-host coturn for production.
 const RTC_CONFIG = {
   iceServers: [
     { urls: 'stun:stun.l.google.com:19302' },
     { urls: 'stun:stun1.l.google.com:19302' },
-    // { urls: 'turn:YOUR_TURN_HOST:3478', username: 'user', credential: 'pass' },
+    {
+      urls: 'turn:openrelay.metered.ca:80',
+      username: 'openrelayproject',
+      credential: 'openrelayproject',
+    },
+    {
+      urls: 'turn:openrelay.metered.ca:443',
+      username: 'openrelayproject',
+      credential: 'openrelayproject',
+    },
+    {
+      urls: 'turns:openrelay.metered.ca:443',
+      username: 'openrelayproject',
+      credential: 'openrelayproject',
+    },
   ],
 };
 
