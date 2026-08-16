@@ -10,25 +10,29 @@
 
 // --- WebRTC config -----------------------------------------------------------
 // STUN handles ~80% of connections. TURN relay covers the rest (strict/CGNAT/
-// university networks). Free relay below; self-host coturn for production.
+// university networks). Metered.ca hosted relay with per-credential auth.
 const RTC_CONFIG = {
   iceServers: [
-    { urls: 'stun:stun.l.google.com:19302' },
-    { urls: 'stun:stun1.l.google.com:19302' },
+    { urls: 'stun:stun.relay.metered.ca:80' },
     {
-      urls: 'turn:openrelay.metered.ca:80',
-      username: 'openrelayproject',
-      credential: 'openrelayproject',
+      urls: 'turn:global.relay.metered.ca:80',
+      username: '5ce8b765302fd450159d2df6',
+      credential: 'fNwjOOlt7jHGRsuK',
     },
     {
-      urls: 'turn:openrelay.metered.ca:443',
-      username: 'openrelayproject',
-      credential: 'openrelayproject',
+      urls: 'turn:global.relay.metered.ca:80?transport=tcp',
+      username: '5ce8b765302fd450159d2df6',
+      credential: 'fNwjOOlt7jHGRsuK',
     },
     {
-      urls: 'turns:openrelay.metered.ca:443',
-      username: 'openrelayproject',
-      credential: 'openrelayproject',
+      urls: 'turn:global.relay.metered.ca:443',
+      username: '5ce8b765302fd450159d2df6',
+      credential: 'fNwjOOlt7jHGRsuK',
+    },
+    {
+      urls: 'turns:global.relay.metered.ca:443?transport=tcp',
+      username: '5ce8b765302fd450159d2df6',
+      credential: 'fNwjOOlt7jHGRsuK',
     },
   ],
 };
