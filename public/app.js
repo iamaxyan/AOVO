@@ -33,6 +33,12 @@ const RTC_CONFIG = {
   ],
 };
 
+// Set to true to print WebRTC diagnostics to the browser console.
+const DEBUG = true;
+function log(...args) {
+  if (DEBUG) console.log('[aovo]', ...args);
+}
+
 // --- State -------------------------------------------------------------------
 let ws = null;
 let pc = null;
@@ -182,20 +188,38 @@ function setupPeer() {
   localStream.getTracks().forEach((track) => pc.addTrack(track, localStream));
 
   pc.ontrack = (e) => {
+    log('ontrack — remote media received');
     remoteVideo.srcObject = e.streams[0];
   };
 
   pc.onicecandidate = (e) => {
-    if (e.candidate) sendSignal({ candidate: e.candidate });
+    if (e.candidate) {
+      // candidate.type: host = LAN, srflx = via STUN, relay = via TURN
+      log('local candidate:', e.candidate.type, e.candidate.protocol, e.candidate.address || '');
+      sendSignal({ candidate: e.candidate });
+    } else {
+      log('local ICE gathering complete');
+    }
+  };
+
+  pc.onicecandidateerror = (e) => {
+    // errorCode 701 on a turn: URL = TURN server unreachable / bad credentials.
+    log('ICE candidate error:', e.errorCode, e.url, e.errorText);
+  };
+
+  pc.oniceconnectionstatechange = () => {
+    if (pc) log('iceConnectionState:', pc.iceConnectionState);
   };
 
   pc.onconnectionstatechange = () => {
     if (!pc) return;
     const cs = pc.connectionState;
+    log('connectionState:', cs);
     if (cs === 'connected') {
       setState('connected');
     } else if (cs === 'failed') {
-      // Could not establish a P2P path (often needs TURN). Move on.
+      // ICE tried every path and none worked — needs a working TURN relay.
+      log('connection FAILED — no viable ICE path (STUN insufficient, TURN missing/dead)');
       cleanupPeer();
       wsSend({ type: 'next' });
       setState('searching');
@@ -246,6 +270,8 @@ function cleanupPeer() {
   if (pc) {
     pc.ontrack = null;
     pc.onicecandidate = null;
+    pc.onicecandidateerror = null;
+    pc.oniceconnectionstatechange = null;
     pc.onconnectionstatechange = null;
     try { pc.close(); } catch {}
     pc = null;
