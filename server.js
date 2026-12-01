@@ -324,7 +324,8 @@ function tryMatch() {
       const b = clients.get(validWaiting[j]);
       if (!b) continue;
 
-      // Check blocks
+      // Prevent matching a user with themselves and check blocks
+      if (a.userId && b.userId && a.userId === b.userId) continue;
       if (isBlocked(a.userId, validWaiting[i], b.userId, validWaiting[j])) continue;
 
       const score = matchScore(a, b);
@@ -340,6 +341,7 @@ function tryMatch() {
         if (paired.has(validWaiting[j])) continue;
         const b = clients.get(validWaiting[j]);
         if (!b) continue;
+        if (a.userId && b.userId && a.userId === b.userId) continue;
         if (isBlocked(a.userId, validWaiting[i], b.userId, validWaiting[j])) continue;
         bestMatch = j;
         break;
