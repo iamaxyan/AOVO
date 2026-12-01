@@ -116,8 +116,7 @@ export default function AuthPage() {
               <rect x="2" y="6" width="14" height="12" rx="3" />
             </svg>
           </div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900">VibeMatch</h1>
-          <p className="text-slate-500 mt-1 text-xs sm:text-sm font-medium">1-on-1 random video, voice, and text connections</p>
+          <p className="text-slate-500 text-xs sm:text-sm font-medium">1-on-1 random video, voice, and text connections</p>
         </div>
 
         {/* Auth Card */}
