@@ -1,0 +1,343 @@
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap');
+@import 'tailwindcss';
+
+@theme {
+  --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+
+  /* Luxury Emerald Signature Palette */
+  --color-brand-50: #ecfdf5;
+  --color-brand-100: #d1fae5;
+  --color-brand-200: #a7f3d0;
+  --color-brand-300: #6ee7b7;
+  --color-brand-400: #34d399;
+  --color-brand-500: #10b981;
+  --color-brand-600: #059669;
+  --color-brand-700: #047857;
+  --color-brand-800: #065f46;
+  --color-brand-900: #064e3b;
+  --color-brand-950: #022c22;
+  
+  /* Slate & Ivory Surface Palette */
+  --color-surface-50: #ffffff;
+  --color-surface-100: #f8fafc;
+  --color-surface-200: #f1f5f9;
+  --color-surface-300: #e2e8f0;
+  --color-surface-400: #cbd5e1;
+  --color-surface-500: #94a3b8;
+  --color-surface-600: #64748b;
+  --color-surface-700: #475569;
+  --color-surface-800: #334155;
+  --color-surface-850: #1e293b;
+  --color-surface-900: #0f172a;
+  --color-surface-950: #020617;
+}
+
+/* ---- Base Styles ---- */
+html {
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+body {
+  font-family: var(--font-sans);
+  background-color: #f8fafc;
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.95) 0%, rgba(241, 245, 249, 0.98) 100%);
+  background-attachment: fixed;
+  color: #0f172a;
+  min-height: 100dvh;
+  letter-spacing: -0.015em;
+}
+
+/* ---- Textured Luxury Background Canvas Host ---- */
+.textured-bg {
+  background-color: transparent;
+  background-image: none;
+}
+
+/* ---- Clean Scrollbar ---- */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8;
+}
+
+.custom-scrollbar {
+  scrollbar-width: thin;
+  scrollbar-color: #94a3b8 #f1f5f9;
+}
+.custom-scrollbar::-webkit-scrollbar {
+  width: 7px;
+}
+.custom-scrollbar::-webkit-scrollbar-track {
+  background: #f1f5f9;
+  border-radius: 9999px;
+}
+.custom-scrollbar::-webkit-scrollbar-thumb {
+  background: #94a3b8;
+  border-radius: 9999px;
+}
+.custom-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: #64748b;
+}
+
+/* ---- Focus Ring ---- */
+*:focus-visible {
+  outline: 2px solid #059669;
+  outline-offset: 2px;
+}
+
+/* ---- Luxury Card Utilities ---- */
+.glass-card {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  box-shadow: 0 10px 30px -10px rgba(15, 23, 42, 0.08), 0 2px 6px -1px rgba(15, 23, 42, 0.04), 0 0 0 1px rgba(15, 23, 42, 0.02);
+}
+
+.glass-pill {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  box-shadow: 0 2px 6px -1px rgba(15, 23, 42, 0.04);
+}
+
+.emerald-banner {
+  background: linear-gradient(135deg, #064e3b 0%, #047857 50%, #059669 100%);
+  color: #ffffff;
+}
+
+/* ---- Reduced Motion ---- */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* ---- Animations ---- */
+@keyframes fade-in {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes fade-in-up {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes scale-in {
+  from { opacity: 0; transform: scale(0.96); }
+  to { opacity: 1; transform: scale(1); }
+}
+@keyframes slide-in-right {
+  from { opacity: 0; transform: translateX(16px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+@keyframes pulse-ring {
+  0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(5, 150, 105, 0.35); }
+  70% { transform: scale(1); box-shadow: 0 0 0 8px rgba(5, 150, 105, 0); }
+  100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(5, 150, 105, 0); }
+}
+@keyframes radar-pulse {
+  0% { transform: scale(0.6); opacity: 0.8; }
+  100% { transform: scale(1.6); opacity: 0; }
+}
+@keyframes toast-slide {
+  from { opacity: 0; transform: translateX(16px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+.animate-fade-in { animation: fade-in 0.25s cubic-bezier(0.16, 1, 0.3, 1) both; }
+.animate-fade-in-up { animation: fade-in-up 0.35s cubic-bezier(0.16, 1, 0.3, 1) both; }
+.animate-scale-in { animation: scale-in 0.2s cubic-bezier(0.16, 1, 0.3, 1) both; }
+.animate-slide-in-right { animation: slide-in-right 0.25s cubic-bezier(0.16, 1, 0.3, 1) both; }
+.animate-pulse-ring { animation: pulse-ring 2.2s ease-in-out infinite; }
+.animate-radar-pulse { animation: radar-pulse 2.4s cubic-bezier(0.25, 1, 0.5, 1) infinite; }
+.animate-toast { animation: toast-slide 0.25s cubic-bezier(0.16, 1, 0.3, 1) both; }
+
+/* ---- Video Mirroring ---- */
+.video-mirrored { transform: scaleX(-1); }
+
+/* ---- Gradient Text ---- */
+.gradient-text {
+  background: linear-gradient(135deg, #0f172a 0%, #334155 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.gradient-brand {
+  background: linear-gradient(135deg, #047857 0%, #059669 60%, #10b981 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* ---- Black & White Mode (White -> Black, Green -> White) ---- */
+html.bw-mode body {
+  background-color: #000000;
+  background-image: none;
+  color: #ffffff;
+}
+
+html.bw-mode *:focus-visible {
+  outline-color: #ffffff;
+}
+
+html.bw-mode .glass-card,
+html.bw-mode .glass-pill {
+  background: #0a0a0a;
+  border-color: #262626;
+  box-shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.8), 0 0 0 1px rgba(255, 255, 255, 0.06);
+}
+
+html.bw-mode .emerald-banner {
+  background: #ffffff;
+  color: #000000;
+}
+
+html.bw-mode .gradient-brand,
+html.bw-mode .gradient-text {
+  background: none;
+  -webkit-background-clip: border-box;
+  background-clip: border-box;
+  color: #ffffff;
+}
+
+/* White / light surfaces -> Black */
+html.bw-mode .bg-white,
+html.bw-mode .bg-white\/80,
+html.bw-mode .bg-white\/90 {
+  background-color: #0a0a0a !important;
+}
+html.bw-mode .bg-slate-50,
+html.bw-mode .bg-slate-50\/80 {
+  background-color: #121212 !important;
+}
+html.bw-mode .bg-slate-100 {
+  background-color: #1a1a1a !important;
+}
+
+/* Dark slate text -> White / Light gray */
+html.bw-mode .text-slate-900,
+html.bw-mode .text-slate-800 {
+  color: #ffffff !important;
+}
+html.bw-mode .text-slate-700 {
+  color: #e5e5e5 !important;
+}
+html.bw-mode .text-slate-600,
+html.bw-mode .text-slate-500 {
+  color: #a3a3a3 !important;
+}
+html.bw-mode .text-slate-400 {
+  color: #737373 !important;
+}
+
+/* Light borders -> Dark gray */
+html.bw-mode .border-slate-100,
+html.bw-mode .border-slate-200,
+html.bw-mode .border-slate-300 {
+  border-color: #262626 !important;
+}
+
+/* Green / Emerald -> White (with Black text on solid white buttons) */
+html.bw-mode .bg-emerald-600,
+html.bw-mode .bg-emerald-500,
+html.bw-mode .bg-brand-600,
+html.bw-mode .bg-brand-500,
+html.bw-mode .from-brand-600,
+html.bw-mode .to-brand-500 {
+  background-color: #ffffff !important;
+  background-image: none !important;
+  color: #000000 !important;
+  border-color: #ffffff !important;
+}
+html.bw-mode .bg-emerald-600 svg,
+html.bw-mode .bg-emerald-500 svg,
+html.bw-mode .from-brand-600 svg {
+  stroke: #000000 !important;
+}
+html.bw-mode .hover\:bg-emerald-700:hover,
+html.bw-mode .hover\:bg-emerald-600:hover {
+  background-color: #e5e5e5 !important;
+}
+
+/* Soft green pills/backgrounds -> Dark surface with white border & text */
+html.bw-mode .bg-emerald-50,
+html.bw-mode .bg-emerald-500\/10,
+html.bw-mode .hover\:bg-emerald-50:hover,
+html.bw-mode .hover\:bg-emerald-50\/50:hover {
+  background-color: #171717 !important;
+}
+html.bw-mode .text-emerald-400,
+html.bw-mode .text-emerald-500,
+html.bw-mode .text-emerald-600,
+html.bw-mode .text-emerald-700,
+html.bw-mode .text-emerald-800,
+html.bw-mode .hover\:text-emerald-700:hover,
+html.bw-mode .hover\:text-emerald-800:hover {
+  color: #ffffff !important;
+}
+html.bw-mode .border-emerald-200,
+html.bw-mode .border-emerald-300,
+html.bw-mode .border-emerald-500\/25,
+html.bw-mode .border-emerald-500\/30,
+html.bw-mode .hover\:border-emerald-600:hover,
+html.bw-mode .hover\:border-emerald-300:hover,
+html.bw-mode .focus\:border-emerald-600:focus {
+  border-color: #ffffff !important;
+}
+html.bw-mode .border-t-emerald-600 {
+  border-top-color: #ffffff !important;
+}
+html.bw-mode .accent-emerald-600 {
+  accent-color: #ffffff !important;
+}
+html.bw-mode .shadow-emerald-600\/25,
+html.bw-mode .shadow-emerald-600\/20,
+html.bw-mode .shadow-emerald-600\/30 {
+  --tw-shadow-color: rgba(255, 255, 255, 0.15) !important;
+}
+
+/* Scrollbar in B&W mode */
+html.bw-mode .custom-scrollbar {
+  scrollbar-color: #525252 #141414;
+}
+html.bw-mode .custom-scrollbar::-webkit-scrollbar-track {
+  background: #141414;
+}
+html.bw-mode .custom-scrollbar::-webkit-scrollbar-thumb {
+  background: #525252;
+}
+html.bw-mode .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: #737373;
+}
+
+/* Form inputs & selects in B&W mode */
+html.bw-mode input,
+html.bw-mode select,
+html.bw-mode textarea {
+  background-color: #121212 !important;
+  color: #ffffff !important;
+  border-color: #2e2e2e !important;
+}
+html.bw-mode input::placeholder,
+html.bw-mode textarea::placeholder {
+  color: #737373 !important;
+}
+
+html.bw-mode .bw-toggle-active {
+  background-color: #ffffff !important;
+  color: #000000 !important;
+  border-color: #ffffff !important;
+}
+html.bw-mode .bw-toggle-active svg {
+  stroke: #000000 !important;
+}
