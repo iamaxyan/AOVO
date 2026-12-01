@@ -368,7 +368,7 @@ export default function ChatPage() {
               >
                 {!isLive && isSearching && (
                   <div className="h-full flex flex-col items-center justify-center text-center p-8">
-                    <VibeLoader />
+                    <VibeLoader className="text-emerald-600" />
                     <p className="text-slate-900 font-bold text-base">Matching you with someone…</p>
                     <p className="text-slate-500 text-xs mt-1">Filtering by your language & interests</p>
                   </div>
@@ -490,7 +490,7 @@ export default function ChatPage() {
                     <div className="absolute inset-0 bg-slate-900 flex flex-col items-center justify-center text-center p-6">
                       {isSearching ? (
                         <>
-                          <VibeLoader />
+                          <VibeLoader className="text-emerald-600" />
                           <h3 className="text-lg font-bold text-white tracking-tight">Looking for Stranger…</h3>
                           <p className="text-slate-400 text-xs mt-1 max-w-xs">
                             Matching with someone who shares your vibe
