@@ -236,7 +236,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (user) {
       const updatedUser = {
         ...user,
-        email: user.email || 'verified.user@vibematch.live',
+        email: user.email || 'verified.user@aovo.live',
         is_anonymous: false,
         user_metadata: { ...user.user_metadata, is_guest: false },
       } as User;

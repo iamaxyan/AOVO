@@ -54,7 +54,7 @@ export default function OnboardingPage() {
       if (error) {
         toast(error, 'error');
       } else {
-        toast('Setup complete. Welcome to VibeMatch.', 'success');
+        toast('Setup complete. Welcome to AOVO.', 'success');
         navigate('/');
       }
     } else {
@@ -113,7 +113,7 @@ export default function OnboardingPage() {
                 </div>
                 <h2 className="text-2xl font-bold text-slate-900 tracking-tight">Age Verification</h2>
                 <p className="text-slate-500 mt-1 text-sm font-medium">
-                  VibeMatch is strictly an 18+ communication network.
+                  AOVO is strictly an 18+ communication network.
                 </p>
               </div>
               <label className="flex items-start gap-3.5 p-4 rounded-xl bg-slate-50 border border-slate-200 cursor-pointer hover:border-emerald-500/50 transition-colors">

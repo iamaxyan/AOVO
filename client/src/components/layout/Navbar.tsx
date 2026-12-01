@@ -30,14 +30,8 @@ export function Navbar() {
               <rect x="2" y="6" width="14" height="12" rx="3" />
             </svg>
           </div>
-          <span className="text-base font-bold tracking-tight text-white hidden sm:block">VibeMatch</span>
+          <span className="text-base font-bold tracking-tight text-white">AOVO</span>
         </Link>
-
-        {/* Nav Links */}
-        <nav className="hidden sm:flex items-center gap-1 ml-4">
-          <NavLink to="/" active={isActive('/')}>Match</NavLink>
-          <NavLink to="/safety" active={isActive('/safety')}>Safety</NavLink>
-        </nav>
       </div>
 
       <div className="flex items-center gap-2.5">
@@ -112,20 +106,5 @@ export function Navbar() {
         </button>
       </div>
     </header>
-  );
-}
-
-function NavLink({ to, active, children }: { to: string; active: boolean; children: React.ReactNode }) {
-  return (
-    <Link
-      to={to}
-      className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
-        active
-          ? 'bg-surface-800 text-white'
-          : 'text-surface-400 hover:text-surface-200 hover:bg-surface-800/50'
-      }`}
-    >
-      {children}
-    </Link>
   );
 }
