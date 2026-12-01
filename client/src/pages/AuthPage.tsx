@@ -108,17 +108,6 @@ export default function AuthPage() {
       </div>
 
       <div className="relative w-full max-w-[420px] animate-fade-in z-10 -translate-y-1">
-        {/* Brand Header */}
-        <div className="text-center mb-5">
-          <div className="inline-flex items-center justify-center w-11 h-11 rounded-xl bg-emerald-600 shadow-lg shadow-emerald-600/25 mb-2.5 border border-emerald-500/30">
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-              <path d="m16 13 5.223 3.482a.5.5 0 0 0 .777-.416V7.87a.5.5 0 0 0-.752-.432L16 10.5" />
-              <rect x="2" y="6" width="14" height="12" rx="3" />
-            </svg>
-          </div>
-          <p className="text-slate-500 text-xs sm:text-sm font-medium">1-on-1 random video, voice, and text connections</p>
-        </div>
-
         {/* Auth Card */}
         <div className="glass-card rounded-2xl p-5 sm:p-6 shadow-xl">
           {/* Tab Switcher */}
