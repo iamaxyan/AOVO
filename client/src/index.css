@@ -152,6 +152,15 @@ body {
   from { opacity: 0; transform: translateX(16px); }
   to { opacity: 1; transform: translateX(0); }
 }
+@keyframes liquid-morph {
+  0%, 100% { border-radius: 58% 42% 52% 48% / 48% 58% 42% 52%; }
+  33% { border-radius: 44% 56% 42% 58% / 56% 44% 58% 42%; }
+  66% { border-radius: 54% 46% 60% 40% / 42% 54% 46% 58%; }
+}
+@keyframes watery-float {
+  0%, 100% { transform: translateY(0px) scale(1); }
+  50% { transform: translateY(-4px) scale(1.03); }
+}
 
 .animate-fade-in { animation: fade-in 0.25s cubic-bezier(0.16, 1, 0.3, 1) both; }
 .animate-fade-in-up { animation: fade-in-up 0.35s cubic-bezier(0.16, 1, 0.3, 1) both; }
@@ -160,6 +169,8 @@ body {
 .animate-pulse-ring { animation: pulse-ring 2.2s ease-in-out infinite; }
 .animate-radar-pulse { animation: radar-pulse 2.4s cubic-bezier(0.25, 1, 0.5, 1) infinite; }
 .animate-toast { animation: toast-slide 0.25s cubic-bezier(0.16, 1, 0.3, 1) both; }
+.animate-liquid-morph { animation: liquid-morph 5.5s ease-in-out infinite; }
+.animate-watery-float { animation: watery-float 3.2s ease-in-out infinite; }
 
 /* ---- Video Mirroring ---- */
 .video-mirrored { transform: scaleX(-1); }

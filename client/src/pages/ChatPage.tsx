@@ -7,6 +7,7 @@ import { useToast } from '../components/ui/Toast';
 import { Navbar } from '../components/layout/Navbar';
 import { Button } from '../components/ui/Button';
 import { Modal } from '../components/ui/Modal';
+import { VibeLoader } from '../components/ui/VibeLoader';
 import { REPORT_CATEGORIES, type ReportCategory } from '../types';
 
 interface ChatMessage {
@@ -367,7 +368,7 @@ export default function ChatPage() {
               >
                 {!isLive && isSearching && (
                   <div className="h-full flex flex-col items-center justify-center text-center p-8">
-                    <div className="w-12 h-12 rounded-full border-2 border-emerald-200 border-t-emerald-600 animate-spin mb-4" />
+                    <VibeLoader />
                     <p className="text-slate-900 font-bold text-base">Matching you with someone…</p>
                     <p className="text-slate-500 text-xs mt-1">Filtering by your language & interests</p>
                   </div>
@@ -489,18 +490,7 @@ export default function ChatPage() {
                     <div className="absolute inset-0 bg-slate-900 flex flex-col items-center justify-center text-center p-6">
                       {isSearching ? (
                         <>
-                          <div className="relative w-16 h-16 mb-4">
-                            <div className="absolute inset-0 rounded-full border border-emerald-500/40 animate-radar-pulse" />
-                            <div className="absolute inset-2 rounded-full border border-emerald-500/30 animate-radar-pulse" style={{ animationDelay: '0.8s' }} />
-                            <div className="absolute inset-0 flex items-center justify-center">
-                              <div className="w-10 h-10 rounded-full bg-emerald-600 flex items-center justify-center shadow-lg shadow-emerald-600/30">
-                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2.2">
-                                  <circle cx="12" cy="12" r="10" />
-                                  <path d="m4.93 4.93 4.24 4.24M14.83 9.17l4.24-4.24M14.83 14.83l4.24 4.24M9.17 14.83l-4.24 4.24" />
-                                </svg>
-                              </div>
-                            </div>
-                          </div>
+                          <VibeLoader />
                           <h3 className="text-lg font-bold text-white tracking-tight">Looking for Stranger…</h3>
                           <p className="text-slate-400 text-xs mt-1 max-w-xs">
                             Matching with someone who shares your vibe
