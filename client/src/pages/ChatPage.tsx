@@ -58,6 +58,7 @@ export default function ChatPage() {
   const [reportNote, setReportNote] = useState('');
   const [reportLoading, setReportLoading] = useState(false);
   const callTimerRef = useRef<ReturnType<typeof setInterval> | undefined>(undefined);
+  const disconnectTimerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
   const appendIncomingMessage = useCallback((text: string) => {
     const now = new Date();
@@ -77,6 +78,7 @@ export default function ChatPage() {
     onTrack: (stream) => {
       if (remoteVideoRef.current && !textOnly) {
         remoteVideoRef.current.srcObject = stream;
+        remoteVideoRef.current.play().catch(() => {});
       }
     },
     onDataChannelOpen: () => setChatEnabled(true),
@@ -91,10 +93,28 @@ export default function ChatPage() {
     },
     onConnectionStateChange: (state) => {
       if (state === 'connected') {
+        if (disconnectTimerRef.current) {
+          clearTimeout(disconnectTimerRef.current);
+          disconnectTimerRef.current = undefined;
+        }
         chat.setConnectedState();
         startCallTimer();
         toast('Connected with a peer.', 'success');
-      } else if (state === 'failed' || state === 'disconnected') {
+      } else if (state === 'disconnected') {
+        // Mobile networks briefly flicker 'disconnected'; give 4s to recover
+        if (!disconnectTimerRef.current) {
+          disconnectTimerRef.current = setTimeout(() => {
+            disconnectTimerRef.current = undefined;
+            webrtc.cleanup();
+            chat.next();
+            toast('Connection closed. Finding someone new…', 'info');
+          }, 4000);
+        }
+      } else if (state === 'failed') {
+        if (disconnectTimerRef.current) {
+          clearTimeout(disconnectTimerRef.current);
+          disconnectTimerRef.current = undefined;
+        }
         webrtc.cleanup();
         chat.next();
         toast('Connection closed. Finding someone new…', 'info');
@@ -163,8 +183,11 @@ export default function ChatPage() {
           if (cancelled) return;
           if (localVideoRef.current && !voiceOnly) {
             localVideoRef.current.srcObject = stream;
+            localVideoRef.current.play().catch(() => {});
           }
         }
+        await webrtc.waitForIceConfig();
+        if (cancelled) return;
         await chat.startMatching({ language, interests });
       } catch {
         if (!textOnly) {
@@ -180,6 +203,7 @@ export default function ChatPage() {
   // Cleanup on unmount
   useEffect(() => {
     return () => {
+      if (disconnectTimerRef.current) clearTimeout(disconnectTimerRef.current);
       stopCallTimer();
     };
   }, []);

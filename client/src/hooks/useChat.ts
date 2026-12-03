@@ -16,6 +16,8 @@ export function useChat(options: UseChatOptions = {}) {
   const [connected, setConnected] = useState(false);
   const [partnerSessionId, setPartnerSessionId] = useState<string | null>(null);
   const reconnectTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const keepaliveTimer = useRef<ReturnType<typeof setInterval> | undefined>(undefined);
+  const connectPromise = useRef<Promise<void> | null>(null);
 
   const stateRef = useRef<ChatState>('idle');
   const optionsRef = useRef(options);
@@ -34,18 +36,27 @@ export function useChat(options: UseChatOptions = {}) {
   }, []);
 
   const connect = useCallback(() => {
-    return new Promise<void>((resolve, reject) => {
-      if (ws.current?.readyState === WebSocket.OPEN) {
-        resolve();
-        return;
-      }
+    if (ws.current?.readyState === WebSocket.OPEN) {
+      return Promise.resolve();
+    }
+    if (connectPromise.current) {
+      return connectPromise.current;
+    }
 
+    const promise = new Promise<void>((resolve, reject) => {
       const proto = location.protocol === 'https:' ? 'wss' : 'ws';
       const socket = new WebSocket(`${proto}://${location.host}`);
 
       socket.onopen = () => {
         setConnected(true);
         ws.current = socket;
+        connectPromise.current = null;
+        if (keepaliveTimer.current) clearInterval(keepaliveTimer.current);
+        keepaliveTimer.current = setInterval(() => {
+          if (socket.readyState === WebSocket.OPEN) {
+            socket.send(JSON.stringify({ type: 'ping' }));
+          }
+        }, 20000);
         if (optionsRef.current.userId) {
           socket.send(JSON.stringify({ type: 'authenticate', userId: optionsRef.current.userId }));
         }
@@ -53,10 +64,16 @@ export function useChat(options: UseChatOptions = {}) {
       };
 
       socket.onerror = () => {
+        connectPromise.current = null;
         reject(new Error('WebSocket connection failed'));
       };
 
       socket.onclose = () => {
+        connectPromise.current = null;
+        if (keepaliveTimer.current) {
+          clearInterval(keepaliveTimer.current);
+          keepaliveTimer.current = undefined;
+        }
         setConnected(false);
         setPartnerSessionId(null);
         ws.current = null;
@@ -98,6 +115,9 @@ export function useChat(options: UseChatOptions = {}) {
         }
       };
     });
+
+    connectPromise.current = promise;
+    return promise;
   }, [updateState]);
 
   const startMatching = useCallback(async (preferences?: MatchPreferences) => {
@@ -137,6 +157,7 @@ export function useChat(options: UseChatOptions = {}) {
     const timer = reconnectTimer.current;
     return () => {
       if (timer) clearTimeout(timer);
+      if (keepaliveTimer.current) clearInterval(keepaliveTimer.current);
       if (ws.current) {
         ws.current.onclose = null;
         ws.current.close();

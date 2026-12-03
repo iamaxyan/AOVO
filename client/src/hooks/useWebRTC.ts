@@ -19,6 +19,8 @@ export function useWebRTC(options: UseWebRTCOptions = {}) {
   const localStream = useRef<MediaStream | null>(null);
   const pendingCandidates = useRef<RTCIceCandidate[]>([]);
   const [iceServers, setIceServers] = useState<RTCIceServer[]>(DEFAULT_ICE_SERVERS);
+  const iceServersRef = useRef<RTCIceServer[]>(DEFAULT_ICE_SERVERS);
+  const iceConfigPromiseRef = useRef<Promise<void> | null>(null);
   const [isMicMuted, setIsMicMuted] = useState(false);
   const [isCamOff, setIsCamOff] = useState(false);
   const [hasMedia, setHasMedia] = useState(false);
@@ -27,18 +29,35 @@ export function useWebRTC(options: UseWebRTCOptions = {}) {
   const optionsRef = useRef(options);
   optionsRef.current = options;
 
-  // Fetch TURN config from server
+  // Fetch TURN config from server once on mount
   useEffect(() => {
-    fetch('/api/ice-config')
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 2000);
+
+    const promise = fetch('/api/ice-config', { signal: controller.signal })
       .then((r) => r.json())
       .then((data) => {
         if (data.iceServers?.length) {
+          iceServersRef.current = data.iceServers;
           setIceServers(data.iceServers);
         }
       })
       .catch(() => {
-        // TURN config unavailable; fall back to STUN only
-      });
+        // TURN config unavailable or timed out; fall back to STUN only
+      })
+      .finally(() => clearTimeout(timer));
+
+    iceConfigPromiseRef.current = promise;
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, []);
+
+  const waitForIceConfig = useCallback(async () => {
+    if (iceConfigPromiseRef.current) {
+      await iceConfigPromiseRef.current;
+    }
   }, []);
 
   const getMedia = useCallback(async (videoEnabled = true) => {
@@ -48,7 +67,13 @@ export function useWebRTC(options: UseWebRTCOptions = {}) {
         audio: true,
         video: videoEnabled ? { width: { ideal: 1280 }, height: { ideal: 720 }, facingMode: 'user' } : false,
       };
-      const stream = await navigator.mediaDevices.getUserMedia(constraints);
+      let stream: MediaStream;
+      try {
+        stream = await navigator.mediaDevices.getUserMedia(constraints);
+      } catch {
+        // Fallback for mobile/tablet browsers that reject ideal HD/facingMode constraints
+        stream = await navigator.mediaDevices.getUserMedia({ audio: true, video: videoEnabled });
+      }
       localStream.current = stream;
       setHasMedia(true);
       return stream;
@@ -83,7 +108,7 @@ export function useWebRTC(options: UseWebRTCOptions = {}) {
 
   const setupPeer = useCallback((sendSignal: (data: unknown) => void) => {
     cleanup();
-    const peer = new RTCPeerConnection({ iceServers });
+    const peer = new RTCPeerConnection({ iceServers: iceServersRef.current.length ? iceServersRef.current : iceServers });
     pc.current = peer;
     pendingCandidates.current = [];
 
@@ -92,7 +117,8 @@ export function useWebRTC(options: UseWebRTCOptions = {}) {
     }
 
     peer.ontrack = (e) => {
-      optionsRef.current.onTrack?.(e.streams[0]);
+      const stream = e.streams[0] || new MediaStream([e.track]);
+      optionsRef.current.onTrack?.(stream);
     };
 
     peer.onicecandidate = (e) => {
@@ -196,6 +222,7 @@ export function useWebRTC(options: UseWebRTCOptions = {}) {
 
   return {
     getMedia,
+    waitForIceConfig,
     setupPeer,
     createOffer,
     handleSignal,

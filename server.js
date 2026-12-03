@@ -181,16 +181,24 @@ app.get('*', (req, res) => {
 
 // --- WebSocket Matchmaking Server ---
 const server = http.createServer(app);
-const wss = new WebSocketServer({ server });
+// Tune HTTP keep-alive for Render / reverse proxies under high concurrency
+server.keepAliveTimeout = 65000;
+server.headersTimeout = 66000;
+
+const wss = new WebSocketServer({
+  server,
+  perMessageDeflate: false, // Save ~300-500KB RAM per connection (critical for 1000+ users)
+  maxPayload: 64 * 1024, // 64KB max signaling/chat payload
+});
 
 /**
  * clients: id -> { ws, state, partnerId, userId, preferences }
  *   state: 'idle' | 'waiting' | 'paired'
- * waiting: FIFO queue of client ids looking for a partner.
+ * waitingSet: Set of waiting client ids in insertion (FIFO) order — O(1) add/delete/has.
  * blockList: userId -> Set of blocked session ids
  */
 const clients = new Map();
-let waiting = [];
+const waitingSet = new Set();
 const blockList = new Map();
 
 // Load block list from Supabase on startup
@@ -212,25 +220,20 @@ async function loadBlockList() {
 }
 loadBlockList();
 
-// WS message rate limiting
-const messageTimestamps = new Map();
+// WS message rate limiting (O(1) zero-allocation fixed-window counter)
+const rateCounters = new Map();
 const MAX_MESSAGES_PER_SECOND = 30;
 
 function isRateLimited(id) {
   const now = Date.now();
-  if (!messageTimestamps.has(id)) {
-    messageTimestamps.set(id, []);
+  let entry = rateCounters.get(id);
+  if (!entry || now >= entry.resetAt) {
+    entry = { count: 1, resetAt: now + 1000 };
+    rateCounters.set(id, entry);
+    return false;
   }
-  const timestamps = messageTimestamps.get(id);
-  // Remove timestamps older than 1 second
-  while (timestamps.length > 0 && timestamps[0] < now - 1000) {
-    timestamps.shift();
-  }
-  if (timestamps.length >= MAX_MESSAGES_PER_SECOND) {
-    return true;
-  }
-  timestamps.push(now);
-  return false;
+  entry.count += 1;
+  return entry.count > MAX_MESSAGES_PER_SECOND;
 }
 
 function send(id, obj) {
@@ -241,7 +244,7 @@ function send(id, obj) {
 }
 
 function removeFromQueue(id) {
-  waiting = waiting.filter((x) => x !== id);
+  waitingSet.delete(id);
 }
 
 function separate(id, notifyPartner) {
@@ -295,80 +298,73 @@ function matchScore(a, b) {
   return score;
 }
 
-/** Pair off everyone we can, preferring preference matches. */
+const MAX_CANDIDATES_SCAN = 40; // Bound per-user scan so matchmaking stays O(1) at 1000+ users
+
+/** Pair off everyone we can, preferring preference matches in bounded O(1) time per user. */
 function tryMatch() {
-  if (waiting.length < 2) return;
+  if (waitingSet.size < 2) return;
 
-  // Build list of valid waiting clients
-  const validWaiting = waiting.filter((id) => {
+  // Prune any stale/non-waiting entries in a single pass
+  const candidates = [];
+  for (const id of waitingSet) {
     const c = clients.get(id);
-    return c && c.state === 'waiting';
-  });
-  waiting = validWaiting;
+    if (!c || c.state !== 'waiting') {
+      waitingSet.delete(id);
+    } else {
+      candidates.push(id);
+    }
+  }
 
-  if (validWaiting.length < 2) return;
+  if (candidates.length < 2) return;
 
-  // Try to find best pairs
   const paired = new Set();
 
-  for (let i = 0; i < validWaiting.length; i++) {
-    if (paired.has(validWaiting[i])) continue;
-    const a = clients.get(validWaiting[i]);
+  for (let i = 0; i < candidates.length; i++) {
+    const aId = candidates[i];
+    if (paired.has(aId)) continue;
+    const a = clients.get(aId);
     if (!a) continue;
 
-    let bestMatch = null;
+    let bestId = null;
     let bestScore = -1;
+    let scanned = 0;
 
-    for (let j = i + 1; j < validWaiting.length; j++) {
-      if (paired.has(validWaiting[j])) continue;
-      const b = clients.get(validWaiting[j]);
+    for (let j = i + 1; j < candidates.length && scanned < MAX_CANDIDATES_SCAN; j++) {
+      const bId = candidates[j];
+      if (paired.has(bId)) continue;
+      const b = clients.get(bId);
       if (!b) continue;
+      scanned += 1;
 
-      // Prevent matching a user with themselves and check blocks
       if (a.userId && b.userId && a.userId === b.userId) continue;
-      if (isBlocked(a.userId, validWaiting[i], b.userId, validWaiting[j])) continue;
+      if (isBlocked(a.userId, aId, b.userId, bId)) continue;
 
       const score = matchScore(a, b);
       if (score > bestScore) {
         bestScore = score;
-        bestMatch = j;
+        bestId = bId;
+        // Perfect language + multiple interest match -> pair immediately
+        if (score >= 16) break;
       }
     }
 
-    // If no preference match found, pair with anyone unblocked
-    if (bestMatch === null) {
-      for (let j = i + 1; j < validWaiting.length; j++) {
-        if (paired.has(validWaiting[j])) continue;
-        const b = clients.get(validWaiting[j]);
-        if (!b) continue;
-        if (a.userId && b.userId && a.userId === b.userId) continue;
-        if (isBlocked(a.userId, validWaiting[i], b.userId, validWaiting[j])) continue;
-        bestMatch = j;
-        break;
-      }
-    }
+    if (bestId !== null) {
+      const bClient = clients.get(bestId);
 
-    if (bestMatch !== null) {
-      const aId = validWaiting[i];
-      const bId = validWaiting[bestMatch];
-      const aClient = clients.get(aId);
-      const bClient = clients.get(bId);
-
-      aClient.state = 'paired';
-      aClient.partnerId = bId;
+      a.state = 'paired';
+      a.partnerId = bestId;
       bClient.state = 'paired';
       bClient.partnerId = aId;
 
       paired.add(aId);
-      paired.add(bId);
+      paired.add(bestId);
+      waitingSet.delete(aId);
+      waitingSet.delete(bestId);
 
-      send(aId, { type: 'matched', role: 'initiator', partnerSessionId: bId });
-      send(bId, { type: 'matched', role: 'receiver', partnerSessionId: aId });
+      send(aId, { type: 'matched', role: 'initiator', partnerSessionId: bestId });
+      send(bestId, { type: 'matched', role: 'receiver', partnerSessionId: aId });
     }
   }
-
-  // Remove paired clients from waiting queue
-  waiting = waiting.filter((id) => !paired.has(id));
 }
 
 function joinQueue(id) {
@@ -376,7 +372,7 @@ function joinQueue(id) {
   if (!me) return;
   if (me.state === 'paired') separate(id, true);
   me.state = 'waiting';
-  if (!waiting.includes(id)) waiting.push(id);
+  waitingSet.add(id);
   send(id, { type: 'waiting' });
   tryMatch();
 }
@@ -432,6 +428,10 @@ function handleMessage(id, msg) {
       removeFromQueue(id);
       break;
 
+    case 'ping':
+      send(id, { type: 'pong' });
+      break;
+
     default:
       break;
   }
@@ -465,7 +465,7 @@ wss.on('connection', (ws) => {
     removeFromQueue(id);
     separate(id, true);
     clients.delete(id);
-    messageTimestamps.delete(id);
+    rateCounters.delete(id);
   });
 
   ws.on('error', () => {
