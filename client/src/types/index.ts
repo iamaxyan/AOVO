@@ -61,7 +61,9 @@ export type WSMessageType =
   | 'report'
   | 'partner-left'
   | 'chat'
-  | 'authenticate';
+  | 'authenticate'
+  | 'ping'
+  | 'pong';
 
 export interface WSMessage {
   type: WSMessageType;

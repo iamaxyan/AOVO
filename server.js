@@ -21,8 +21,11 @@ const rateLimit = require('express-rate-limit');
 const { WebSocketServer } = require('ws');
 
 const PORT = process.env.PORT || 3000;
+const { pool, initDatabase, hashPassword, verifyPassword } = require('./db/pool');
 
-// --- Supabase (optional, for report/block persistence) ---
+let pgReady = false;
+
+// --- Supabase (optional legacy fallback) ---
 let supabase = null;
 try {
   const { createClient } = require('@supabase/supabase-js');
@@ -31,11 +34,9 @@ try {
   if (url && key) {
     supabase = createClient(url, key);
     console.log('[Supabase] Connected for server-side operations.');
-  } else {
-    console.log('[Supabase] Credentials not configured. Reports/blocks will be logged only.');
   }
 } catch {
-  console.log('[Supabase] Module not available. Reports/blocks will be logged only.');
+  // Optional
 }
 
 // --- Express App ---
@@ -87,6 +88,234 @@ app.get('/api/ice-config', (req, res) => {
   res.json({ iceServers });
 });
 
+// --- Auth & Profile API (PostgreSQL) ---
+
+app.post('/api/auth/signup', apiLimiter, async (req, res) => {
+  const { email, password } = req.body || {};
+  if (!email || !password || String(password).length < 6) {
+    return res.status(400).json({ error: 'Valid email and password (6+ chars) are required.' });
+  }
+  const normalizedEmail = String(email).trim().toLowerCase();
+  const id = 'user_' + crypto.randomUUID();
+  const displayName = normalizedEmail.split('@')[0];
+
+  if (!pgReady || !pool) {
+    return res.json({
+      user: { id, email: normalizedEmail, is_anonymous: false, created_at: new Date().toISOString() },
+      profile: null,
+      persisted: false,
+    });
+  }
+
+  try {
+    const existing = await pool.query('SELECT id FROM public.users WHERE email = $1', [normalizedEmail]);
+    if (existing.rows.length > 0) {
+      return res.status(409).json({ error: 'An account with this email already exists.' });
+    }
+    const passwordHash = hashPassword(String(password));
+    await pool.query(
+      'INSERT INTO public.users (id, email, password_hash, is_guest) VALUES ($1, $2, $3, false)',
+      [id, normalizedEmail, passwordHash]
+    );
+    const { rows } = await pool.query(
+      `INSERT INTO public.profiles (id, display_name, is_guest, is_verified)
+       VALUES ($1, $2, false, true) RETURNING *`,
+      [id, displayName]
+    );
+    return res.json({
+      user: { id, email: normalizedEmail, is_anonymous: false, created_at: rows[0].created_at },
+      profile: rows[0],
+      persisted: true,
+    });
+  } catch (err) {
+    console.error('[Auth] Signup error:', err.message);
+    return res.status(500).json({ error: 'Failed to create account.' });
+  }
+});
+
+app.post('/api/auth/signin', apiLimiter, async (req, res) => {
+  const { email, password } = req.body || {};
+  if (!email || !password) {
+    return res.status(400).json({ error: 'Email and password are required.' });
+  }
+  const normalizedEmail = String(email).trim().toLowerCase();
+
+  if (!pgReady || !pool) {
+    const id = 'user_' + crypto.createHash('sha256').update(normalizedEmail).digest('hex').slice(0, 12);
+    return res.json({
+      user: { id, email: normalizedEmail, is_anonymous: false, created_at: new Date().toISOString() },
+      profile: null,
+      persisted: false,
+    });
+  }
+
+  try {
+    const { rows: users } = await pool.query(
+      'SELECT id, email, password_hash, is_guest, created_at FROM public.users WHERE email = $1',
+      [normalizedEmail]
+    );
+    if (users.length === 0 || !verifyPassword(String(password), users[0].password_hash)) {
+      return res.status(401).json({ error: 'Invalid email or password.' });
+    }
+    const u = users[0];
+    const { rows: profiles } = await pool.query('SELECT * FROM public.profiles WHERE id = $1', [u.id]);
+    return res.json({
+      user: { id: u.id, email: u.email, is_anonymous: u.is_guest, created_at: u.created_at },
+      profile: profiles[0] || null,
+      persisted: true,
+    });
+  } catch (err) {
+    console.error('[Auth] Signin error:', err.message);
+    return res.status(500).json({ error: 'Failed to sign in.' });
+  }
+});
+
+app.post('/api/auth/guest', apiLimiter, async (_req, res) => {
+  const id = 'guest_' + crypto.randomUUID().slice(0, 12);
+  const displayName = 'Guest_' + id.slice(-4);
+
+  if (!pgReady || !pool) {
+    return res.json({
+      user: { id, is_anonymous: true, created_at: new Date().toISOString() },
+      profile: null,
+      persisted: false,
+    });
+  }
+
+  try {
+    await pool.query(
+      'INSERT INTO public.users (id, is_guest) VALUES ($1, true) ON CONFLICT (id) DO NOTHING',
+      [id]
+    );
+    await pool.query(
+      'INSERT INTO public.profiles (id, display_name, is_guest) VALUES ($1, $2, true) ON CONFLICT (id) DO NOTHING',
+      [id, displayName]
+    );
+    return res.json({
+      user: { id, is_anonymous: true, created_at: new Date().toISOString() },
+      profile: null,
+      persisted: true,
+    });
+  } catch (err) {
+    console.error('[Auth] Guest session error:', err.message);
+    return res.status(500).json({ error: 'Failed to create guest session.' });
+  }
+});
+
+app.post('/api/auth/upgrade', apiLimiter, async (req, res) => {
+  const { id, email, password } = req.body || {};
+  if (!id || !email) {
+    return res.status(400).json({ error: 'User ID and email are required.' });
+  }
+  const normalizedEmail = String(email).trim().toLowerCase();
+
+  if (!pgReady || !pool) {
+    return res.json({ success: true, persisted: false });
+  }
+
+  try {
+    const passwordHash = password ? hashPassword(String(password)) : null;
+    await pool.query(
+      `INSERT INTO public.users (id, email, password_hash, is_guest)
+       VALUES ($1, $2, $3, false)
+       ON CONFLICT (id) DO UPDATE SET email = EXCLUDED.email, password_hash = COALESCE(EXCLUDED.password_hash, public.users.password_hash), is_guest = false`,
+      [id, normalizedEmail, passwordHash]
+    );
+    await pool.query(
+      `UPDATE public.profiles SET is_guest = false, is_verified = true, updated_at = now() WHERE id = $1`,
+      [id]
+    );
+    return res.json({ success: true, persisted: true });
+  } catch (err) {
+    console.error('[Auth] Upgrade error:', err.message);
+    return res.status(500).json({ error: 'Failed to upgrade account.' });
+  }
+});
+
+app.get('/api/profile/:id', async (req, res) => {
+  if (!pgReady || !pool) {
+    return res.json({ profile: null, persisted: false });
+  }
+  try {
+    const { rows } = await pool.query('SELECT * FROM public.profiles WHERE id = $1', [req.params.id]);
+    return res.json({ profile: rows[0] || null, persisted: true });
+  } catch (err) {
+    console.error('[Profile] Fetch error:', err.message);
+    return res.status(500).json({ error: 'Failed to load profile.' });
+  }
+});
+
+app.put('/api/profile/:id', async (req, res) => {
+  const id = req.params.id;
+  const {
+    display_name = 'Anonymous',
+    is_guest = true,
+    is_verified = false,
+    age_confirmed = false,
+    guidelines_accepted = false,
+    onboarding_complete = false,
+    language = 'any',
+    interests = [],
+  } = req.body || {};
+
+  if (!pgReady || !pool) {
+    return res.json({ profile: { id, ...req.body }, persisted: false });
+  }
+
+  try {
+    await pool.query(
+      'INSERT INTO public.users (id, is_guest) VALUES ($1, $2) ON CONFLICT (id) DO NOTHING',
+      [id, Boolean(is_guest)]
+    );
+    const { rows } = await pool.query(
+      `INSERT INTO public.profiles (
+        id, display_name, is_guest, is_verified, age_confirmed,
+        guidelines_accepted, onboarding_complete, language, interests, updated_at
+      ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, now())
+      ON CONFLICT (id) DO UPDATE SET
+        display_name = EXCLUDED.display_name,
+        is_guest = EXCLUDED.is_guest,
+        is_verified = EXCLUDED.is_verified,
+        age_confirmed = EXCLUDED.age_confirmed,
+        guidelines_accepted = EXCLUDED.guidelines_accepted,
+        onboarding_complete = EXCLUDED.onboarding_complete,
+        language = EXCLUDED.language,
+        interests = EXCLUDED.interests,
+        updated_at = now()
+      RETURNING *`,
+      [
+        id,
+        String(display_name).slice(0, 50),
+        Boolean(is_guest),
+        Boolean(is_verified),
+        Boolean(age_confirmed),
+        Boolean(guidelines_accepted),
+        Boolean(onboarding_complete),
+        String(language || 'any'),
+        Array.isArray(interests) ? interests.map(String) : [],
+      ]
+    );
+    return res.json({ profile: rows[0], persisted: true });
+  } catch (err) {
+    console.error('[Profile] Upsert error:', err.message);
+    return res.status(500).json({ error: 'Failed to save profile.' });
+  }
+});
+
+app.delete('/api/profile/:id', async (req, res) => {
+  if (!pgReady || !pool) {
+    return res.json({ success: true, persisted: false });
+  }
+  try {
+    await pool.query('DELETE FROM public.users WHERE id = $1', [req.params.id]);
+    await pool.query('DELETE FROM public.blocks WHERE blocker_id = $1', [req.params.id]);
+    return res.json({ success: true, persisted: true });
+  } catch (err) {
+    console.error('[Profile] Delete error:', err.message);
+    return res.status(500).json({ error: 'Failed to delete account.' });
+  }
+});
+
 // Report endpoint
 app.post('/api/report', reportLimiter, async (req, res) => {
   const { category, note, reporter_id, reported_session_id } = req.body;
@@ -112,7 +341,25 @@ app.post('/api/report', reportLimiter, async (req, res) => {
 
   console.log(`[Report] ${JSON.stringify(report)}`);
 
-  if (supabase) {
+  if (pgReady && pool) {
+    try {
+      await pool.query(
+        `INSERT INTO public.reports (id, reporter_id, reported_session_id, category, note, moderation_status, created_at)
+         VALUES ($1, $2, $3, $4, $5, $6, $7)`,
+        [
+          report.id,
+          report.reporter_id,
+          report.reported_session_id,
+          report.category,
+          report.note,
+          report.moderation_status,
+          report.created_at,
+        ]
+      );
+    } catch (err) {
+      console.error('[Report] Postgres insert error:', err.message);
+    }
+  } else if (supabase) {
     try {
       const { error } = await supabase.from('reports').insert(report);
       if (error) console.error('[Report] Supabase insert error:', error.message);
@@ -132,9 +379,10 @@ app.post('/api/block', apiLimiter, async (req, res) => {
     return res.status(400).json({ error: 'Blocker ID is required.' });
   }
 
+  const blockedId = blocked_session_id || 'unknown';
   const block = {
     blocker_id,
-    blocked_session_id: blocked_session_id || 'unknown',
+    blocked_session_id: blockedId,
     created_at: new Date().toISOString(),
   };
 
@@ -144,9 +392,19 @@ app.post('/api/block', apiLimiter, async (req, res) => {
   if (!blockList.has(blocker_id)) {
     blockList.set(blocker_id, new Set());
   }
-  blockList.get(blocker_id).add(blocked_session_id);
+  blockList.get(blocker_id).add(blockedId);
 
-  if (supabase) {
+  if (pgReady && pool) {
+    try {
+      await pool.query(
+        `INSERT INTO public.blocks (blocker_id, blocked_session_id)
+         VALUES ($1, $2) ON CONFLICT (blocker_id, blocked_session_id) DO NOTHING`,
+        [blocker_id, blockedId]
+      );
+    } catch (err) {
+      console.error('[Block] Postgres insert error:', err.message);
+    }
+  } else if (supabase) {
     try {
       const { error } = await supabase.from('blocks').insert(block);
       if (error && !error.message.includes('duplicate')) {
@@ -201,8 +459,24 @@ const clients = new Map();
 const waitingSet = new Set();
 const blockList = new Map();
 
-// Load block list from Supabase on startup
+// Load block list from PostgreSQL (or Supabase fallback) on startup
 async function loadBlockList() {
+  if (pgReady && pool) {
+    try {
+      const { rows } = await pool.query('SELECT blocker_id, blocked_session_id FROM public.blocks');
+      for (const row of rows) {
+        if (!blockList.has(row.blocker_id)) {
+          blockList.set(row.blocker_id, new Set());
+        }
+        blockList.get(row.blocker_id).add(row.blocked_session_id);
+      }
+      console.log(`[Blocks] Loaded ${rows.length} block entries from PostgreSQL.`);
+    } catch (err) {
+      console.error('[Blocks] Failed to load from PostgreSQL:', err.message);
+    }
+    return;
+  }
+
   if (!supabase) return;
   try {
     const { data, error } = await supabase.from('blocks').select('blocker_id, blocked_session_id');
@@ -218,7 +492,11 @@ async function loadBlockList() {
     console.error('[Blocks] Failed to load:', err.message);
   }
 }
-loadBlockList();
+
+initDatabase().then((ready) => {
+  pgReady = ready;
+  return loadBlockList();
+});
 
 // WS message rate limiting (O(1) zero-allocation fixed-window counter)
 const rateCounters = new Map();

@@ -87,6 +87,24 @@ Open **http://localhost:3000** in your browser.
 
 ---
 
+## 🚢 Deploying with Docker + PostgreSQL (VPS)
+
+1. Copy `.env.example` to `.env` and set a strong `POSTGRES_PASSWORD` (and optional `TURN_*` credentials):
+   ```bash
+   cp .env.example .env
+   ```
+2. Start PostgreSQL + AOVO server in Docker:
+   ```bash
+   docker compose up -d --build
+   ```
+3. Verify containers and health:
+   ```bash
+   docker compose ps
+   curl http://localhost:3000/healthz
+   ```
+
+---
+
 ## 🚢 Deploying to Render
 
 This project includes a ready-to-deploy [`render.yaml`](file:///c:/Users/aryan/OneDrive/Documents/Aovo/render.yaml) blueprint:

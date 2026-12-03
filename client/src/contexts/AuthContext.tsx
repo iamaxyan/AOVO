@@ -45,6 +45,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const fetchProfile = useCallback(async (userId: string) => {
     if (!isSupabaseConfigured) {
       try {
+        const res = await fetch(`/api/profile/${encodeURIComponent(userId)}`);
+        if (res.ok) {
+          const data = await res.json();
+          if (data.profile) {
+            setProfile(data.profile as UserProfile);
+            localStorage.setItem(LOCAL_PROFILE_KEY, JSON.stringify(data.profile));
+            return;
+          }
+        }
+      } catch {
+        // Fallback to localStorage below
+      }
+      try {
         const saved = localStorage.getItem(LOCAL_PROFILE_KEY);
         if (saved) setProfile(JSON.parse(saved));
       } catch {
@@ -87,8 +100,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         const savedUser = localStorage.getItem(LOCAL_USER_KEY);
         const savedProfile = localStorage.getItem(LOCAL_PROFILE_KEY);
         if (savedUser) {
-          setUser(JSON.parse(savedUser));
+          const parsedUser = JSON.parse(savedUser) as User;
+          setUser(parsedUser);
           if (savedProfile) setProfile(JSON.parse(savedProfile));
+          fetchProfile(parsedUser.id);
         }
       } catch (e) {
         console.error('[Auth] Error restoring local session:', e);
@@ -126,17 +141,34 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const signUp = async (email: string, password: string) => {
     if (!isSupabaseConfigured) {
-      const mockUser = {
-        id: 'user_' + Math.random().toString(36).substring(2, 9),
-        email,
-        app_metadata: {},
-        user_metadata: { display_name: email.split('@')[0] },
-        aud: 'authenticated',
-        created_at: new Date().toISOString(),
-      } as User;
-      setUser(mockUser);
-      localStorage.setItem(LOCAL_USER_KEY, JSON.stringify(mockUser));
-      return { error: null };
+      try {
+        const res = await fetch('/api/auth/signup', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email, password }),
+        });
+        const data = await res.json();
+        if (!res.ok) return { error: data.error || 'Failed to sign up.' };
+
+        const apiUser = {
+          id: data.user.id,
+          email: data.user.email,
+          app_metadata: {},
+          user_metadata: { display_name: email.split('@')[0] },
+          aud: 'authenticated',
+          created_at: data.user.created_at,
+          is_anonymous: false,
+        } as unknown as User;
+        setUser(apiUser);
+        localStorage.setItem(LOCAL_USER_KEY, JSON.stringify(apiUser));
+        if (data.profile) {
+          setProfile(data.profile as UserProfile);
+          localStorage.setItem(LOCAL_PROFILE_KEY, JSON.stringify(data.profile));
+        }
+        return { error: null };
+      } catch {
+        return { error: 'Network error while creating account.' };
+      }
     }
     const { error } = await supabase.auth.signUp({ email, password });
     return { error: error?.message ?? null };
@@ -144,17 +176,34 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const signIn = async (email: string, password: string) => {
     if (!isSupabaseConfigured) {
-      const mockUser = {
-        id: 'user_' + Math.random().toString(36).substring(2, 9),
-        email,
-        app_metadata: {},
-        user_metadata: { display_name: email.split('@')[0] },
-        aud: 'authenticated',
-        created_at: new Date().toISOString(),
-      } as User;
-      setUser(mockUser);
-      localStorage.setItem(LOCAL_USER_KEY, JSON.stringify(mockUser));
-      return { error: null };
+      try {
+        const res = await fetch('/api/auth/signin', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email, password }),
+        });
+        const data = await res.json();
+        if (!res.ok) return { error: data.error || 'Failed to sign in.' };
+
+        const apiUser = {
+          id: data.user.id,
+          email: data.user.email,
+          app_metadata: {},
+          user_metadata: { display_name: email.split('@')[0] },
+          aud: 'authenticated',
+          created_at: data.user.created_at,
+          is_anonymous: Boolean(data.user.is_anonymous),
+        } as unknown as User;
+        setUser(apiUser);
+        localStorage.setItem(LOCAL_USER_KEY, JSON.stringify(apiUser));
+        if (data.profile) {
+          setProfile(data.profile as UserProfile);
+          localStorage.setItem(LOCAL_PROFILE_KEY, JSON.stringify(data.profile));
+        }
+        return { error: null };
+      } catch {
+        return { error: 'Network error while signing in.' };
+      }
     }
     const { error } = await supabase.auth.signInWithPassword({ email, password });
     return { error: error?.message ?? null };
@@ -189,6 +238,26 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const signInAsGuest = async () => {
     if (!isSupabaseConfigured) {
+      try {
+        const res = await fetch('/api/auth/guest', { method: 'POST' });
+        if (res.ok) {
+          const data = await res.json();
+          const guestUser = {
+            id: data.user.id,
+            email: undefined,
+            app_metadata: { provider: 'anonymous' },
+            user_metadata: { is_guest: true, display_name: 'Guest_' + data.user.id.slice(-4) },
+            aud: 'authenticated',
+            created_at: data.user.created_at,
+            is_anonymous: true,
+          } as unknown as User;
+          setUser(guestUser);
+          localStorage.setItem(LOCAL_USER_KEY, JSON.stringify(guestUser));
+          return { error: null };
+        }
+      } catch {
+        // Fallback to local guest session
+      }
       createLocalGuestSession();
       return { error: null };
     }
@@ -211,6 +280,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (isSupabaseConfigured && password) {
       const { error } = await supabase.auth.updateUser({ email, password });
       if (error) return { error: error.message };
+    } else if (!isSupabaseConfigured && user) {
+      try {
+        const res = await fetch('/api/auth/upgrade', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ id: user.id, email, password }),
+        });
+        if (!res.ok) {
+          const data = await res.json();
+          return { error: data.error || 'Failed to upgrade account.' };
+        }
+      } catch {
+        // Continue with local state update
+      }
     }
 
     if (user) {
@@ -308,6 +391,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       } catch (err) {
         console.warn('[Auth] Profile DB sync exception:', err);
       }
+    } else {
+      try {
+        const res = await fetch(`/api/profile/${encodeURIComponent(user.id)}`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(newProfile),
+        });
+        if (res.ok) {
+          const data = await res.json();
+          if (data.profile) {
+            setProfile(data.profile as UserProfile);
+            localStorage.setItem(LOCAL_PROFILE_KEY, JSON.stringify(data.profile));
+          }
+        }
+      } catch (err) {
+        console.warn('[Auth] Profile Postgres sync exception:', err);
+      }
     }
 
     return { error: null };
@@ -318,6 +418,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (isSupabaseConfigured) {
       try {
         await supabase.from('profiles').delete().eq('id', user.id);
+      } catch {}
+    } else {
+      try {
+        await fetch(`/api/profile/${encodeURIComponent(user.id)}`, { method: 'DELETE' });
       } catch {}
     }
     await signOut();
