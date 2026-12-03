@@ -1,4 +1,5 @@
 import { useRef, useCallback, useEffect, useState } from 'react';
+import { getWebSocketUrl } from '../lib/api';
 import type { WSMessage, ChatState, MatchPreferences } from '../types';
 
 interface UseChatOptions {
@@ -44,8 +45,7 @@ export function useChat(options: UseChatOptions = {}) {
     }
 
     const promise = new Promise<void>((resolve, reject) => {
-      const proto = location.protocol === 'https:' ? 'wss' : 'ws';
-      const socket = new WebSocket(`${proto}://${location.host}`);
+      const socket = new WebSocket(getWebSocketUrl());
 
       socket.onopen = () => {
         setConnected(true);

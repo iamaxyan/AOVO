@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useState, useCallback, type ReactNode } from 'react';
 import type { User, Session } from '@supabase/supabase-js';
 import { supabase, isSupabaseConfigured } from '../lib/supabase';
+import { apiUrl } from '../lib/api';
 import type { UserProfile } from '../types';
 
 interface AuthContextType {
@@ -45,7 +46,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const fetchProfile = useCallback(async (userId: string) => {
     if (!isSupabaseConfigured) {
       try {
-        const res = await fetch(`/api/profile/${encodeURIComponent(userId)}`);
+        const res = await fetch(apiUrl(`/api/profile/${encodeURIComponent(userId)}`));
         if (res.ok) {
           const data = await res.json();
           if (data.profile) {
@@ -142,7 +143,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const signUp = async (email: string, password: string) => {
     if (!isSupabaseConfigured) {
       try {
-        const res = await fetch('/api/auth/signup', {
+        const res = await fetch(apiUrl('/api/auth/signup'), {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ email, password }),
@@ -177,7 +178,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const signIn = async (email: string, password: string) => {
     if (!isSupabaseConfigured) {
       try {
-        const res = await fetch('/api/auth/signin', {
+        const res = await fetch(apiUrl('/api/auth/signin'), {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ email, password }),
@@ -239,7 +240,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const signInAsGuest = async () => {
     if (!isSupabaseConfigured) {
       try {
-        const res = await fetch('/api/auth/guest', { method: 'POST' });
+        const res = await fetch(apiUrl('/api/auth/guest'), { method: 'POST' });
         if (res.ok) {
           const data = await res.json();
           const guestUser = {
@@ -282,7 +283,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (error) return { error: error.message };
     } else if (!isSupabaseConfigured && user) {
       try {
-        const res = await fetch('/api/auth/upgrade', {
+        const res = await fetch(apiUrl('/api/auth/upgrade'), {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ id: user.id, email, password }),
@@ -393,7 +394,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
     } else {
       try {
-        const res = await fetch(`/api/profile/${encodeURIComponent(user.id)}`, {
+        const res = await fetch(apiUrl(`/api/profile/${encodeURIComponent(user.id)}`), {
           method: 'PUT',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(newProfile),
@@ -421,7 +422,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       } catch {}
     } else {
       try {
-        await fetch(`/api/profile/${encodeURIComponent(user.id)}`, { method: 'DELETE' });
+        await fetch(apiUrl(`/api/profile/${encodeURIComponent(user.id)}`), { method: 'DELETE' });
       } catch {}
     }
     await signOut();

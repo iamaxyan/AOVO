@@ -5,6 +5,7 @@ import { useChat } from '../hooks/useChat';
 import { useWebRTC } from '../hooks/useWebRTC';
 import { useToast } from '../components/ui/Toast';
 import { Navbar } from '../components/layout/Navbar';
+import { apiUrl } from '../lib/api';
 import { Button } from '../components/ui/Button';
 import { Modal } from '../components/ui/Modal';
 import { VibeLoader } from '../components/ui/VibeLoader';
@@ -251,7 +252,7 @@ export default function ChatPage() {
   const handleReport = async () => {
     setReportLoading(true);
     try {
-      await fetch('/api/report', {
+      await fetch(apiUrl('/api/report'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -273,7 +274,7 @@ export default function ChatPage() {
 
   const handleBlock = async () => {
     try {
-      await fetch('/api/block', {
+      await fetch(apiUrl('/api/block'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

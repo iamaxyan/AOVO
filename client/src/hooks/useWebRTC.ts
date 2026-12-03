@@ -1,4 +1,5 @@
 import { useRef, useCallback, useState, useEffect } from 'react';
+import { apiUrl } from '../lib/api';
 
 const DEFAULT_ICE_SERVERS = [
   { urls: 'stun:stun.l.google.com:19302' },
@@ -34,7 +35,7 @@ export function useWebRTC(options: UseWebRTCOptions = {}) {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 2000);
 
-    const promise = fetch('/api/ice-config', { signal: controller.signal })
+    const promise = fetch(apiUrl('/api/ice-config'), { signal: controller.signal })
       .then((r) => r.json())
       .then((data) => {
         if (data.iceServers?.length) {

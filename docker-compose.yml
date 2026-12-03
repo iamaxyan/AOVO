@@ -33,6 +33,7 @@ services:
       TURN_URLS: ${TURN_URLS:-}
       TURN_USERNAME: ${TURN_USERNAME:-}
       TURN_CREDENTIAL: ${TURN_CREDENTIAL:-}
+      ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-*}
 
 volumes:
   pgdata:
